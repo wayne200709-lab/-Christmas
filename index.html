@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聖誕點燈闖關遊戲</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0b3d2b; /* 深聖誕綠 */
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            /* 使用 placeholder 作為背景圖 */
+            background-image: url("https://placehold.co/1920x1080/0b3d2b/ffffff/png?text=Merry+Christmas");
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+        }
+
+        .game-container {
+            background-color: rgba(20, 80, 50, 0.9); /* 半透明深綠色背景 */
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5), 0 0 50px rgba(255, 255, 0, 0.3);
+            text-align: center;
+            width: 100%;
+            max-width: 450px;
+            backdrop-filter: blur(5px);
+        }
+
+        h1 {
+            color: #ffde00; /* 聖誕金 */
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            margin-bottom: 5px;
+        }
+
+        .level-info {
+            color: #a8dadc;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+            user-select: none;
+        }
+
+        .light-button {
+            width: 100%;
+            padding-bottom: 100%; /* 讓按鈕維持正方形 */
+            position: relative;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            background: #2a5a49; /* 關閉時的顏色 */
+            box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.6);
+        }
+
+        .light-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.5), transparent 70%);
+            transition: opacity 0.2s;
+            opacity: 0; /* 預設關閉 */
+        }
+
+        .light-button.on {
+            /* 預設亮紅色，但會被 data-color 覆寫 */
+            background: #ff5e57;
+            box-shadow: 0 0 15px #ff5e57, 0 0 30px #ff5e57, inset 0 0 10px #ffffff;
+            animation: pulse-red 2s infinite alternate;
+        }
+
+        .light-button.on::before {
+            opacity: 1; /* 亮起時顯示高光 */
+        }
+
+        /* 不同的燈光顏色定義 */
+        .light-button[data-color="red"].on {
+            background: #ff5e57;
+            box-shadow: 0 0 15px #ff5e57, 0 0 30px #ff5e57, inset 0 0 10px #ffffff;
+            animation: pulse-red 2s infinite alternate;
+        }
+        .light-button[data-color="green"].on {
+            background: #2ecc71;
+            box-shadow: 0 0 15px #2ecc71, 0 0 30px #2ecc71, inset 0 0 10px #ffffff;
+            animation: pulse-green 2s infinite alternate;
+        }
+        .light-button[data-color="gold"].on {
+            background: #ffc312;
+            box-shadow: 0 0 15px #ffc312, 0 0 30px #ffc312, inset 0 0 10px #ffffff;
+            animation: pulse-gold 2s infinite alternate;
+        }
+
+        /* 脈衝動畫 */
+        @keyframes pulse-red {
+            from { box-shadow: 0 0 10px #ff5e57, 0 0 20px #ff5e57; }
+            to { box-shadow: 0 0 20px #ff5e57, 0 0 40px #ff5e57; }
+        }
+        @keyframes pulse-green {
+            from { box-shadow: 0 0 10px #2ecc71, 0 0 20px #2ecc71; }
+            to { box-shadow: 0 0 20px #2ecc71, 0 0 40px #2ecc71; }
+        }
+        @keyframes pulse-gold {
+            from { box-shadow: 0 0 10px #ffc312, 0 0 20px #ffc312; }
+            to { box-shadow: 0 0 20px #ffc312, 0 0 40px #ffc312; }
+        }
+
+        .message-box {
+            min-height: 50px;
+            padding: 15px;
+            background-color: #e74c3c; /* 聖誕紅 */
+            border-radius: 10px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+        }
+
+        .message-box.win {
+            background-color: #27ae60; /* 成功綠 */
+        }
+
+        #discount-code {
+            font-size: 1.5em;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #ffde00;
+            color: #0b3d2b;
+            border-radius: 10px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            word-break: break-all;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 222, 0, 0.5);
+            transition: transform 0.1s;
+        }
+
+        #discount-code:hover {
+            transform: scale(1.02);
+        }
+
+        .copy-message {
+            margin-top: 10px;
+            color: #ffde00;
+            font-size: 0.9em;
+            height: 20px;
+        }
+
+        .restart-button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 1em;
+            color: #0b3d2b;
+            background-color: #ffde00;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px #c2a000;
+            transition: all 0.1s;
+        }
+
+        .restart-button:active {
+            box-shadow: 0 1px #c2a000;
+            transform: translateY(3px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>🎄 聖誕點燈挑戰 💡</h1>
+        <p class="level-info">目標：點擊燈光，讓所有 16 盞燈都亮起來！</p>
+
+        <div id="game-info">
+            <div id="level-display" class="level-info">目前關卡：第 1 關 / 共 3 關</div>
+            <div class="grid" id="light-grid">
+                <!-- 燈光按鈕將由 JavaScript 產生 -->
+            </div>
+            <div id="message" class="message-box">點擊一盞燈，它與鄰近的燈都會改變狀態！</div>
+        </div>
+
+        <div id="completion-screen" style="display: none;">
+            <div class="message-box win">恭喜您！您成功點亮了所有的聖誕燈，完成挑戰！🎉</div>
+            <h2 style="color: #ffde00; margin-top: 20px;">您的專屬折扣碼：</h2>
+            <div id="discount-code"></div>
+            <div class="copy-message">點擊折扣碼即可複製！</div>
+            <button class="restart-button" onclick="initializeGame()">重新開始</button>
+        </div>
+
+    </div>
+
+    <script>
+        // 設定遊戲變數
+        const GRID_SIZE = 4;
+        let currentLevel = 0;
+        let lightState = []; // 4x4 矩陣，儲存燈光狀態 (1=ON, 0=OFF)
+
+        // 預設關卡配置 (1=ON, 0=OFF)。玩家的目標是讓所有燈光都變成 ON
+        const LEVELS = [
+            {
+                name: "聖誕驚喜",
+                initialState: [
+                    [1, 0, 0, 0],
+                    [0, 0, 0, 0],
+                    [0, 0, 0, 0],
+                    [0, 0, 0, 0]
+                ],
+                colors: ["red", "green", "red", "green"] // 循環使用的燈光顏色
+            },
+            {
+                name: "閃耀星芒",
+                initialState: [
+                    [0, 1, 0, 0],
+                    [1, 1, 1, 0],
+                    [0, 1, 0, 0],
+                    [0, 0, 0, 0]
+                ],
+                colors: ["gold", "red", "gold", "red"]
+            },
+            {
+                name: "雪花交織",
+                initialState: [
+                    [1, 0, 1, 0],
+                    [0, 1, 0, 1],
+                    [1, 0, 1, 0],
+                    [0, 1, 0, 1]
+                ],
+                colors: ["red", "green", "gold", "red"]
+            }
+        ];
+
+        // --- 核心遊戲邏輯 ---
+
+        /**
+         * 初始化遊戲，設定第一關
+         */
+        function initializeGame() {
+            currentLevel = 0;
+            // 顯示遊戲介面，隱藏完成畫面
+            document.getElementById('game-info').style.display = 'block';
+            document.getElementById('completion-screen').style.display = 'none';
+            document.querySelector('.copy-message').textContent = '點擊折扣碼即可複製！';
+            loadLevel(currentLevel);
+        }
+
+        /**
+         * 載入指定關卡的配置
+         * @param {number} levelIndex 要載入的關卡索引
+         */
+        function loadLevel(levelIndex) {
+            if (levelIndex >= LEVELS.length) {
+                // 所有關卡完成，遊戲結束
+                endGame();
+                return;
+            }
+
+            currentLevel = levelIndex;
+            const levelData = LEVELS[currentLevel];
+            
+            // 複製初始狀態到 lightState，避免修改原始數據
+            lightState = levelData.initialState.map(row => [...row]);
+            
+            // 更新顯示
+            document.getElementById('level-display').textContent = `目前關卡：第 ${currentLevel + 1} 關 / 共 ${LEVELS.length} 關`;
+            document.getElementById('message').textContent = `歡迎來到 ${levelData.name}，請讓所有燈光亮起！`;
+            document.getElementById('message').className = 'message-box';
+
+            renderGrid();
+        }
+
+        /**
+         * 產生並顯示折扣碼 (使用 UUID 確保獨特性)
+         */
+        function generateDiscountCode() {
+            const uuid = crypto.randomUUID().toUpperCase();
+            // 格式化為 CHRISTMAS-XXXX-YYYY-ZZZZ (只取部分 UUID)
+            const codeParts = uuid.split('-');
+            return `XMAS-${codeParts[0].substring(0, 4)}-${codeParts[1].substring(0, 4)}-${codeParts[2].substring(0, 4)}`;
+        }
+
+        /**
+         * 遊戲結束，顯示折扣碼
+         */
+        function endGame() {
+            document.getElementById('game-info').style.display = 'none';
+            document.getElementById('completion-screen').style.display = 'block';
+            
+            const discountCodeElement = document.getElementById('discount-code');
+            const code = generateDiscountCode();
+            discountCodeElement.textContent = code;
+            
+            // 設定點擊複製功能
+            discountCodeElement.onclick = () => copyCode(code);
+        }
+
+        /**
+         * 複製折扣碼到剪貼簿 (使用 execCommand 增加兼容性)
+         * @param {string} text 要複製的文字
+         */
+        function copyCode(text) {
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                
+                document.querySelector('.copy-message').textContent = '已成功複製！🎁';
+            } catch (err) {
+                document.querySelector('.copy-message').textContent = '複製失敗，請手動選取！';
+                console.error('無法複製文字:', err);
+            }
+        }
+
+        /**
+         * 繪製燈光網格並綁定事件
+         */
+        function renderGrid() {
+            const gridElement = document.getElementById('light-grid');
+            gridElement.innerHTML = '';
+            const colors = LEVELS[currentLevel].colors;
+            let colorIndex = 0;
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const button = document.createElement('button');
+                    button.className = 'light-button';
+                    button.dataset.row = r;
+                    button.dataset.col = c;
+                    button.dataset.color = colors[colorIndex++ % colors.length]; // 循環顏色
+                    button.onclick = () => handleLightClick(r, c);
+                    
+                    // 根據狀態設定 class
+                    if (lightState[r][c] === 1) {
+                        button.classList.add('on');
+                    }
+                    gridElement.appendChild(button);
+                }
+            }
+        }
+
+        /**
+         * 處理燈光點擊事件：切換中心點及鄰近燈光的狀態
+         * @param {number} r 點擊的行索引
+         * @param {number} c 點擊的列索引
+         */
+        function handleLightClick(r, c) {
+            // 定義要切換的座標 (中心點 + 四個鄰居)
+            const toggles = [
+                [r, c],      // 中心點
+                [r - 1, c],  // 上
+                [r + 1, c],  // 下
+                [r, c - 1],  // 左
+                [r, c + 1]   // 右
+            ];
+
+            toggles.forEach(([row, col]) => {
+                // 檢查座標是否在網格範圍內
+                if (row >= 0 && row < GRID_SIZE && col >= 0 && col < GRID_SIZE) {
+                    // 切換狀態 (0 -> 1, 1 -> 0)
+                    lightState[row][col] = 1 - lightState[row][col]; 
+                }
+            });
+
+            // 重新繪製網格
+            updateGridDisplay();
+
+            // 檢查是否勝利
+            if (checkWin()) {
+                document.getElementById('message').className = 'message-box win';
+                document.getElementById('message').textContent = `🎉 第 ${currentLevel + 1} 關通過！即將進入下一關...`;
+                // 短暫延遲後進入下一關或結束遊戲
+                setTimeout(() => {
+                    loadLevel(currentLevel + 1);
+                }, 1500);
+            } else {
+                document.getElementById('message').className = 'message-box';
+                document.getElementById('message').textContent = "繼續加油！還有些燈沒亮起來！";
+            }
+        }
+
+        /**
+         * 僅更新網格的顯示狀態 (ON/OFF class)，不重新建立 DOM 元素
+         */
+        function updateGridDisplay() {
+            const gridElement = document.getElementById('light-grid');
+            const buttons = gridElement.querySelectorAll('.light-button');
+            
+            buttons.forEach(button => {
+                const r = parseInt(button.dataset.row);
+                const c = parseInt(button.dataset.col);
+                
+                if (lightState[r][c] === 1) {
+                    button.classList.add('on');
+                } else {
+                    button.classList.remove('on');
+                }
+            });
+        }
+
+
+        /**
+         * 檢查所有燈是否都亮著 (狀態都為 1)
+         * @returns {boolean} 是否勝利
+         */
+        function checkWin() {
+            // 檢查 lightState 矩陣中是否有任何 0
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (lightState[r][c] === 0) {
+                        return false; // 只要有一個是 0，就還沒贏
+                    }
+                }
+            }
+            return true; // 所有都是 1，勝利！
+        }
+
+        // 頁面加載完成後開始遊戲
+        window.onload = initializeGame;
+    </script>
+</body>
+</html>
